@@ -60,6 +60,17 @@ jobs:
           extra-args: --pull=always
           #extra-args: --pull=newer
 
+      - name: Verify RPM database in built image
+        run: |
+          set -euo pipefail
+          img="${{ steps.build-image.outputs.image }}"
+          tag="${REPO_BRANCH}"
+          ref="${img}:${tag}"
+          echo "Checking SQLite rpmdb in ${ref}"
+          buildah run --network=none "${ref}" rpm --verifydb
+          buildah run --network=none "${ref}" rpm -qa >/dev/null
+          buildah run --network=none "${ref}" rpm -q cloud-utils-cloud-localds
+
       - name: Push to micro.lan registry
         run: |
           img="${{ steps.build-image.outputs.image }}"
