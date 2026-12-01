@@ -63,13 +63,16 @@ jobs:
       - name: Verify RPM database in built image
         run: |
           set -euo pipefail
-          img="${{ steps.build-image.outputs.image }}"
-          tag="${REPO_BRANCH}"
-          ref="${img}:${tag}"
+          # buildah-build output image name only; image-with-tag is the first tag applied.
+          # buildah run needs a working container from "buildah from", not an image ref — use podman run.
+          ref="${{ steps.build-image.outputs.image-with-tag }}"
+          if ! podman image exists "${ref}"; then
+            ref="localhost/${{ steps.build-image.outputs.image }}:${REPO_BRANCH}"
+          fi
           echo "Checking SQLite rpmdb in ${ref}"
-          buildah run --network=none "${ref}" rpm --verifydb
-          buildah run --network=none "${ref}" rpm -qa >/dev/null
-          buildah run --network=none "${ref}" rpm -q cloud-utils-cloud-localds
+          podman run --rm --network=none "${ref}" rpm --verifydb
+          podman run --rm --network=none "${ref}" rpm -qa >/dev/null
+          podman run --rm --network=none "${ref}" rpm -q cloud-utils-cloud-localds
 
       - name: Push to micro.lan registry
         run: |
