@@ -61,6 +61,16 @@ cloning the checkout action, with no checkout step executed.
 
 Workflow YAML must exist on the repository **default branch** for the Actions tab and `workflow_dispatch` to list it.
 
+## RPM database (`rpm --verifydb`) on bootc builds
+
+The job image `quay.io/containers/aio` sets `mount_program = fuse-overlayfs` in its
+`/etc/containers/storage.conf`. With `--device /dev/fuse:rw` on the job container (see
+[podman-container-yaml](https://github.com/benblasco/podman-container-yaml) `forgejo_runner_container_options`),
+large `dnf install` layers in bootc Containerfiles can corrupt the SQLite rpmdb ([bootc tracker #74](https://gitlab.com/fedora/bootc/tracker/-/work_items/74)).
+
+Runner hosts should bind-mount the **host** `storage.conf` (native overlay on XFS here) and drop `/dev/fuse:rw`.
+`container-build.yml` runs `rpm --verifydb` before push so bad images never reach the registry.
+
 ## Verify
 
 On a runner host:
