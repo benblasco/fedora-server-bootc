@@ -2,3 +2,4 @@ qcow2/
 bootiso/
 manifest-*.json
 *.iso
+toolbox/
