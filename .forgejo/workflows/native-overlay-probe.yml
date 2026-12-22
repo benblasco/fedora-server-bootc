@@ -1,0 +1,48 @@
+name: Probe native overlay in job container
+
+on:
+  workflow_dispatch:
+
+jobs:
+  native-overlay-probe:
+    runs-on: fedora-server-bootc
+    env:
+      CONTAINERS_STORAGE_CONF: /tmp/native-overlay-probe-storage.conf
+    steps:
+      - name: Configure job-local native overlay storage
+        run: |
+          set -euxo pipefail
+          cat > "$CONTAINERS_STORAGE_CONF" <<'EOF'
+          [storage]
+          driver = "overlay"
+          graphroot = "/var/lib/containers/storage-native-overlay-probe"
+          runroot = "/run/containers/storage-native-overlay-probe"
+
+          [storage.options.overlay]
+          mountopt = "nodev"
+          EOF
+          mkdir -p /var/lib/containers/storage-native-overlay-probe
+          mkdir -p /run/containers/storage-native-overlay-probe
+          echo '=== Existing job storage filesystem ==='
+          findmnt -T /var/lib/containers/storage || true
+          stat -f -c 'filesystem type: %T' /var/lib/containers/storage
+          echo '=== Runtime storage config ==='
+          cat "$CONTAINERS_STORAGE_CONF"
+
+      - name: Inspect Buildah native overlay support
+        run: buildah info --debug
+
+      - name: Build a scratch image using the configured graphroot
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/native-overlay-probe-context
+          printf 'native overlay probe\n' > /tmp/native-overlay-probe-context/payload
+          cat > /tmp/native-overlay-probe-context/Containerfile <<'EOF'
+          FROM scratch
+          COPY payload /payload
+          EOF
+          buildah bud --pull=never --layers=true \
+            -f /tmp/native-overlay-probe-context/Containerfile \
+            -t localhost/native-overlay-probe:test \
+            /tmp/native-overlay-probe-context
+          buildah inspect localhost/native-overlay-probe:test
