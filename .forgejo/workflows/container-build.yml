@@ -49,10 +49,34 @@ jobs:
           mkdir -p "$HOME/.docker"
           echo "$auth" > "$HOME/.docker/config.json"
 
+      - name: Configure and verify native overlay storage
+        run: |
+          set -euo pipefail
+          storage_conf=/tmp/storage-native-overlay.conf
+          cat > "$storage_conf" <<'EOF'
+          [storage]
+          driver = "overlay"
+          graphroot = "/var/lib/containers/storage"
+          runroot = "/run/containers/storage"
+
+          [storage.options.overlay]
+          mountopt = "nodev"
+          EOF
+          mkdir -p /var/lib/containers/storage /run/containers/storage
+          printf 'CONTAINERS_STORAGE_CONF=%s\n' "$storage_conf" >> "$GITHUB_ENV"
+          export CONTAINERS_STORAGE_CONF="$storage_conf"
+          buildah info --debug | jq -e '
+            .store.GraphDriverName == "overlay" and
+            .store.GraphStatus["Native Overlay Diff"] == "true" and
+            ([.store.GraphOptions[]? |
+              select(startswith("overlay.mount_program="))] | length == 0)
+          '
+
       - name: Build image with Buildah
         id: build-image
         uses: redhat-actions/buildah-build@v3
         with:
+          disable-fuse-overlayfs: true
           image: ${{ env.IMAGE_NAME }}
           tags: ${{ env.REPO_BRANCH }} ${{ env.REPO_BRANCH }}-${{ env.DATESTAMP }}
           containerfiles: |
