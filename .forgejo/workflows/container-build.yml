@@ -49,6 +49,8 @@ jobs:
           mkdir -p "$HOME/.docker"
           echo "$auth" > "$HOME/.docker/config.json"
 
+      # Buildah's fuse-overlayfs path may be contributing to corrupted RPM databases
+      # in the resulting image. Force and verify kernel native overlay before building.
       - name: Configure and verify native overlay storage
         run: |
           set -euo pipefail
