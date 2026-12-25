@@ -21,10 +21,11 @@ jobs:
           [storage.options.overlay]
           mountopt = "nodev"
           EOF
+          mkdir -p /var/lib/containers/storage
           mkdir -p /var/lib/containers/storage-native-overlay-probe
           mkdir -p /run/containers/storage-native-overlay-probe
           echo '=== Existing job storage filesystem ==='
-          findmnt -T /var/lib/containers/storage || true
+          findmnt -T /var/lib/containers/storage
           stat -f -c 'filesystem type: %T' /var/lib/containers/storage
           echo '=== Runtime storage config ==='
           cat "$CONTAINERS_STORAGE_CONF"
